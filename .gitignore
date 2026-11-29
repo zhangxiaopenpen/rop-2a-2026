@@ -20,3 +20,4 @@ screenshots/
 
 # 第三方题目附件：上游未声明再分发许可，仅本地留存
 cases/ret2text/target/
+cases/ret2shellcode/target/
