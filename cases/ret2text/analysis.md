@@ -252,7 +252,7 @@ saved ebp at 0xffffd2f8, return address at 0xffffd2fc
 payload 结构：
 
 ```text
-"A" * 0x6c       覆盖 s、间隙和保存的 ebp（最后 4 个 A 覆盖 saved ebp）
+"A" * 0x70       覆盖 s、间隙和保存的 ebp（最后 4 个 A 覆盖 saved ebp）
 p32(0x0804863a)  覆盖 main 的返回地址
 ```
 
@@ -329,6 +329,9 @@ after call: eip = 0x8048490
 ```text
 [!] 验证失败：未在超时内看到 STAGE1_OK_42
 ```
+
+（这是当时脚本的输出；当前脚本会先打印具体原因，例如超时或 EOF，再打印
+`[!] 验证失败`。）
 
 定位过程：
 
@@ -407,7 +410,15 @@ python cases/ret2text/solve.py --check
 | 复现脚本只针对本地授权题目 | 第 7 节 |
 | 成功、失败、修正和限制 | 第 7.2-7.4、8 节 |
 | Git 提交只包含阶段 1 相关文件 | 提交前检查暂存区 |
-| 远端提交号与本地源码对应 | 提交并推送后记录 |
+| 远端提交号与本地源码对应 | 第 11 节；主体提交 `b0152d8` 已推送 `origin/main` |
+
+## 11. 提交记录
+
+- 阶段 1 主体提交：`b0152d8`（新增分析文档、复现脚本、校验和与来源记录）。
+- 后续修正提交：payload 文档长度与 `--check` 错误处理，见
+  `git log --oneline -- cases/ret2text`。
+- 远端分支：`origin/main`；推送后用
+  `git ls-remote origin refs/heads/main` 核对与本地 `HEAD` 一致。
 
 ## 参考资料
 
