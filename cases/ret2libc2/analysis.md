@@ -283,8 +283,8 @@ python cases/ret2libc2/solve.py --check
 
 ## 13. 提交记录
 
-- 阶段 4（ret2libc2）主体提交：推送后以
-  `git log --oneline -- cases/ret2libc2` 查看。
+- 阶段 4（ret2libc2）主体提交：`a0f993b`（与 ret2libc1 同一提交）。
+- 后续文档修正提交：见 `git log --oneline -- cases/ret2libc2`。
 - 远端分支：`origin/main`。
 
 ## 参考资料
