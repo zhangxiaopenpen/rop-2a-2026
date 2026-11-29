@@ -91,9 +91,11 @@ GNU_STACK 0x000000 0x00000000 0x00000000 0x00000 0x00000 RWE 0x10
 
 `checksec` 的 `NX: NX enabled on new kernels` 是 pwntools 对
 “i386 + 可执行栈”这一组合的谨慎提示：`PT_GNU_STACK` 为 `RWE`，静态检查
-无法确定内核是否会给整个进程设置 `READ_IMPLIES_EXEC`，因此返回
-“unknown”。`RWX: Has RWX segments` 来自 `GNU_STACK` 段本身，不表示
-`.bss` 段一定可执行。
+无法确定内核是否会给整个进程设置 `READ_IMPLIES_EXEC`，因此 `ELF.nx`
+返回 `None`（而不是 `True`/`False`）。`RWX: Has RWX segments` 来自
+pwntools 在 `nx is None` 时的兜底逻辑：列出所有可写段（本题包括 RW 的
+`PT_LOAD`、RW 的 `PT_DYNAMIC` 和 RWE 的 `PT_GNU_STACK`）。它不表示
+`.bss` 段一定可执行，实际权限要看运行时映射。
 
 ### 3.1 关键环境差异：`buf2` 是否可执行
 
@@ -112,9 +114,10 @@ GNU_STACK 0x000000 0x00000000 0x00000000 0x00000 0x00000 RWE 0x10
 
 原因：该二进制的 `GNU_STACK` 为 `RWE`。在 Linux < 5.8 的 x86 上，
 可执行栈会使内核设置 `READ_IMPLIES_EXEC`，从而把所有可读页（包括
-`.bss`）标记为可执行；Linux >= 5.8 不再这样做（见 pwntools
-`ELF.nx` 文档引用的内核规则）。课件截图中的 Kali 环境应当处于旧内核
-或已设置该 personality，所以 `buf2` 为 RWX。
+`.bss`）标记为可执行；对本题这种 `RWE` 可执行栈，Linux >= 5.8 的 x86
+不再这样做（缺少 `PT_GNU_STACK` 的情形另论，见 pwntools `ELF.nx`
+文档引用的内核规则）。课件截图中的 Kali 环境应当处于旧内核或已设置
+该 personality，所以 `buf2` 为 RWX。
 
 **本实验的复现方式**：用
 
@@ -133,6 +136,10 @@ setarch i386 -X ./ret2shellcode
 这正对应课件中“存在一个 rwx 内存区域，且程序会向该区域写数据”的条件：
 `strncpy` 把 shellcode 写入 `buf2`，`buf2` 在该兼容模式下可执行。
 `--direct` 保留为对照，用于观察现代内核的默认 NX 行为。
+
+对应的 GDB 脚本：默认映射用 `debug/check_maps_default.gdb`，
+`setarch -X` 映射用 `debug/check_maps.gdb`（脚本内含
+`set exec-wrapper setarch i386 -X`）。
 
 ## 4. 输入路径与漏洞成因
 
@@ -156,6 +163,9 @@ int main(void)
     return 0;
 }
 ```
+
+源码中的 `printf("No system for you this time !!!\n")` 带换行，GCC 将其
+优化为 `puts@plt`（反汇编 `0x08048587`）；这不影响输入路径与 payload。
 
 `main` 的关键反汇编：
 
@@ -206,11 +216,15 @@ size 100），所以地址在 No PIE 下固定。
 GDB 在 `call gets`（`0x08048593`）处实测：
 
 ```text
-s(eax) = 0xffffffffffffd27c
+s(eax) = 0xffffd27c
 ebp    = 0xffffd2e8
 ebp-s  = 0x6c (108)
 return address at 0xffffd2ec
 ```
+
+（若 GDB 用 `%p` 打印 32 位 `eax`，会显示为 64 位符号扩展
+`0xffffffffffffd27c`；这里取低 32 位。对应脚本 `debug/check_stack.gdb`
+使用 `(unsigned int)` 输出。）
 
 栈布局：
 
@@ -270,8 +284,9 @@ python cases/ret2shellcode/solve.py --check --direct   # 观察默认内核 NX �
 
 ### 6.2 控制流验证
 
-用 `0x70` 字节填充加 `p32(0x0804a080)` 作为输入，在 `main` 的 `ret`
-（`0x080485c6`）处断下并单步：
+用“44 字节 shellcode + 68 字节 `A` 填充到 `0x70` + `p32(0x0804a080)`”
+作为输入，在 `main` 的 `ret`（`0x080485c6`）处断下并单步。对应脚本：
+`debug/make_inputs.py`、`debug/check_flow.gdb`。
 
 ```text
 before ret: eip=0x80485c6 esp=0xff9fdeac
@@ -325,8 +340,8 @@ after ret:  eip=0x804a080 esp=0xff9fdeb0
 2. GDB 最初尝试在 `0x0804a080` 预插断点，报
    `Cannot insert breakpoint 1 / Cannot access memory at address 0x804a080`。
    改为在 `main` 的 `ret` 处断下，先检查栈上的返回地址，再用 `si` 单步
-   进入 `buf2`，成功观察到完整 shellcode。这是调试器插桩方式的问题，
-   不是 payload 失败。
+   进入 `buf2`，成功观察到完整 shellcode（最终脚本
+   `debug/check_flow.gdb`）。这是调试器插桩方式的问题，不是 payload 失败。
 
 ## 7. 限制与结论失效条件
 
