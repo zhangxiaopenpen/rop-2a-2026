@@ -332,8 +332,9 @@ ebx points to: 0x80be408: "/bin/sh"
    `eax=0xb, ebx=0x80be408, ecx=0, edx=0`；若按错误的栈顺序放置
    `"/bin/sh"`，`execve` 会失败。
 
-如果验证脚本在发送命令后很快读取，可能遇到与阶段 1 相同的 stdio 预读
-问题；`--delay` 参数用于调整发送时机。
+如果验证命令在 `gets` 读取 payload 之前就到达，可能被 `gets` 的
+stdio 缓冲预读，`execve` 后的 shell 收不到该行；`--delay` 调整的是
+发送命令的时机，用来避免这种情况。
 
 ## 9. 限制与结论失效条件
 
