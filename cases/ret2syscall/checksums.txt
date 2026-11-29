@@ -1,0 +1,16 @@
+# ret2syscall 题目附件来源与校验
+#
+# 题目：CTF Wiki 基础 ROP 示例 bamboofox-ret2syscall（课件第 31-38 页使用同一程序）
+# 来源仓库：https://github.com/ctf-wiki/ctf-challenges
+# 来源提交：18d67d158d0729fca20597723c763f475f7968cd（master，2025-05-01）
+# 源文件路径：pwn/linux/user-mode/stackoverflow/ret2syscall/bamboofox-ret2syscall/rop
+# GitHub blob SHA-1：aa9e7ca4b065ca305408ec72a4029a070d8f14d1
+# 下载日期（UTC）：2026-11-29
+# 文件大小：735740 字节
+#
+# 上游仓库未声明允许再分发的许可证，因此二进制不随本仓库提交；
+# 本地路径为 cases/ret2syscall/target/rop（已被 .gitignore 忽略）。
+# 获取方式见 analysis.md“题目获取与校验”。
+#
+# 校验命令：sha256sum rop
+d0886c2165237b999c74266dae44eeb1e206c7f4deeb25687b20e95b830d86fe  rop
