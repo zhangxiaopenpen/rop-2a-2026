@@ -1,0 +1,16 @@
+# ret2libc1 题目附件来源与校验
+#
+# 题目：CTF Wiki 基础 ROP 示例 ret2libc1（课件第 39-48 页使用同一程序）
+# 来源仓库：https://github.com/ctf-wiki/ctf-challenges
+# 来源提交：18d67d158d0729fca20597723c763f475f7968cd（master，2025-05-01）
+# 源文件路径：pwn/linux/user-mode/stackoverflow/ret2libc/ret2libc1/ret2libc1
+# GitHub blob SHA-1：981c15da95682709345bd9178b348a65a9f997c1
+# 下载日期（UTC）：2026-11-29
+# 文件大小：9989 字节
+#
+# 上游仓库未声明允许再分发的许可证，因此二进制不随本仓库提交；
+# 本地路径为 cases/ret2libc1/target/ret2libc1（已被 .gitignore 忽略）。
+# 获取方式见 analysis.md“题目获取与校验”。
+#
+# 校验命令：sha256sum ret2libc1
+c5603c89e49279a685d515b16721a7a219e8c4b99884aa6ae1a7899619389344  ret2libc1

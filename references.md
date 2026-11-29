@@ -35,6 +35,15 @@
 - 来源提交：`18d67d158d0729fca20597723c763f475f7968cd`。
 - 二进制的 SHA-256 与获取方式见 `cases/ret2syscall/checksums.txt` 和 `cases/ret2syscall/analysis.md`；上游未声明再分发许可，二进制不随本仓库提交。
 
+## 阶段 4 题目来源
+
+- 题目：CTF Wiki 基础 ROP 示例 `ret2libc1`、`ret2libc2`，与课件第 39-56 页一致。
+- 仓库：
+  - <https://github.com/ctf-wiki/ctf-challenges/tree/master/pwn/linux/user-mode/stackoverflow/ret2libc/ret2libc1>
+  - <https://github.com/ctf-wiki/ctf-challenges/tree/master/pwn/linux/user-mode/stackoverflow/ret2libc/ret2libc2>
+- 来源提交：`18d67d158d0729fca20597723c763f475f7968cd`。
+- 二进制的 SHA-256 与获取方式见各自目录的 `checksums.txt` 和 `analysis.md`；上游未声明再分发许可，二进制不随本仓库提交。
+
 ## 使用约定
 
 - 参考资料用于理解原理和分析方法，实际地址、偏移、架构和 libc 版本以本地题目为准。

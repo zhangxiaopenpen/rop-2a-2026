@@ -22,3 +22,5 @@ screenshots/
 cases/ret2text/target/
 cases/ret2shellcode/target/
 cases/ret2syscall/target/
+cases/ret2libc1/target/
+cases/ret2libc2/target/
