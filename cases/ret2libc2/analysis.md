@@ -186,16 +186,18 @@ payload（136 字节）：
 ```
 
 `gets` 返回后直接进入 `system`，此时 `system` 的返回地址是 `buf2`、
-参数也是 `buf2`；因为 `system` 执行 shell 后通常不再返回，这种写法也能
-工作。本脚本采用带 `pop ebx` 的版本，栈布局更明确，也便于用 GDB 核对
+参数也是 `buf2`。`system` 会在子 shell 退出后返回并跳到 `buf2`；
+`buf2` 中是 `"/bin/sh"` 字符串（`.bss` 不可执行），因此程序随后会崩溃，
+但在 shell 存活期间已经完成交互。因此这种短链结构也能拿到 shell。
+本脚本采用带 `pop ebx` 的版本，栈布局更明确，也便于用 GDB 核对
 两次调用的参数。
 
 ## 7. GDB 验证
 
-由于本题有两次 `gets`（main 的一次、ROP 中的一次），如果用一个普通
-输入文件同时包含两行，main 的 `gets` 可能通过 stdio 缓冲把第二行一起
-读走。`debug/run_flow.sh` 使用 FIFO 分时写入：先写 payload，等待
-0.3 秒，再写 `"/bin/sh"`。
+本题有两次 `gets`（main 的一次、ROP 中的一次），但它们发生在同一进程，
+并使用同一个 stdin FILE。第二行即使被 main 的 `gets` 预读，也会留在
+该 FILE 缓冲区，ROP 中的 `gets` 会继续读取；因此 GDB 验证直接用包含
+两行的普通文件 `/tmp/ret2libc2_flow.bin` 即可，不需要 FIFO。
 
 在 `main` 的 `ret`、`gets@plt` 和 `system@plt` 处断下：
 
@@ -228,15 +230,22 @@ at system@plt: [esp]=0xdeadbeef [esp+4]=0x804a080
 
 ## 9. 失败与修正记录
 
-本题的核心风险是**两次 `gets` 与 stdio 预读**：
+本题的交互时序风险不在前面的两次 `gets`，而在**验证命令**：
 
-- 第一次 `gets` 在 main 中读取 payload；第二次 `gets` 由 ROP 调用，
-  读取 `"/bin/sh"`。如果第二行在第一次 `gets` 返回前就到达，可能被
-  第一次 `gets` 的 stdio 缓冲一并读走，第二次 `gets` 就收不到数据。
-- 处理：`solve.py` 在两次输入之间等待 `--delay`（默认 0.3 秒）；
-  GDB 验证使用 `debug/run_flow.sh` 的 FIFO 分时写入。
-- 这属于验证/交互时序问题，不是 ROP 链或地址错误；GDB 断点确认了
-  两次调用的参数和 `buf2` 内容。
+- 两次 `gets` 在同一进程、同一 stdin FILE 中。第二行即使被第一次
+  `gets` 预读，也留在该 FILE 缓冲区，第二次 `gets` 仍能读到；上游
+  参考脚本连续 `sendline` 两行也是这个原因。
+- 真正的风险是：ROP 中的 `gets` 返回后，程序调用 `system()`，它
+  `fork`/`exec` 子 shell。如果验证命令在这之前就被父进程的 stdio
+  缓冲预读，子 shell 读的是文件描述符，不会看到父进程缓冲区中的命令。
+- 处理：`solve.py` 在发送 `"/bin/sh"` 之后等待 `--delay`（默认 0.3 秒），
+  让 ROP `gets` 消费第二行并进入 `system`，再发送验证命令。GDB 验证
+  不发送第三个输入，因此用普通两行文件即可。
+- 这属于交互时序问题，不是 ROP 链或地址错误；GDB 断点确认了两次调用
+  的参数和 `buf2` 内容。
+
+（最初版本把风险归因于“第二次 gets 会丢第二行”，复核后确认该机制
+不成立：同一 FILE 的预读数据会留给下一次读取，已按实际情况修正。）
 
 本阶段未出现其它 exploit 运行失败。
 

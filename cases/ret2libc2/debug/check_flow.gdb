@@ -1,6 +1,6 @@
 set pagination off
 break *0x080486c5
-run < /tmp/ret2libc2_fifo
+run < /tmp/ret2libc2_flow.bin
 printf "before ret: eip=0x%x esp=0x%x\n", (unsigned int)$eip, (unsigned int)$esp
 x/8wx $esp
 break *0x08048460

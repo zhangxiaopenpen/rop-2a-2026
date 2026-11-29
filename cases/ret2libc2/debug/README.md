@@ -20,11 +20,12 @@ gdb -q ./target/ret2libc2 -batch -x debug/check_stack.gdb
 ## 3. 查看 ROP 链
 
 ```bash
-sh debug/run_flow.sh
+gdb -q ./target/ret2libc2 -batch -x debug/check_flow.gdb
 ```
 
-`run_flow.sh` 用 FIFO 先写入 payload，等待 0.3 秒后再写入
-`"/bin/sh"`，避免 main 的 `gets` 的 stdio 缓冲把第二行一起读走。
+两次 `gets` 在同一进程、同一 stdin FILE 中，第二行即使被第一次
+`gets` 预读也会留在该 FILE 缓冲区，供第二次 `gets` 读取；因此直接
+使用包含两行的 `/tmp/ret2libc2_flow.bin`。
 在 `main` 的 `ret`、`gets@plt` 和 `system@plt` 处断下，应看到：
 
 ```text
