@@ -1,0 +1,16 @@
+# ret2text 题目附件来源与校验
+#
+# 题目：CTF Wiki 基础 ROP 示例 bamboofox-ret2text（课件第 17-25 页使用同一程序）
+# 来源仓库：https://github.com/ctf-wiki/ctf-challenges
+# 来源提交：18d67d158d0729fca20597723c763f475f7968cd（master，2025-05-01）
+# 源文件路径：pwn/linux/user-mode/stackoverflow/ret2text/bamboofox-ret2text/ret2text
+# GitHub blob SHA-1：f65ebf1d79374eca0ca3892a3ec61f065feda047
+# 下载日期（UTC）：2026-11-29
+# 文件大小：9915 字节
+#
+# 上游仓库未声明允许再分发的许可证，因此二进制不随本仓库提交；
+# 本地路径为 cases/ret2text/target/ret2text（已被 .gitignore 忽略）。
+# 获取方式见 analysis.md“题目获取与校验”。
+#
+# 校验命令：sha256sum ret2text
+edf54bc12bb24c98527541034f447569b432e49433f386ec066b9c8b9435e2c5  ret2text
