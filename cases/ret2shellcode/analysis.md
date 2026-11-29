@@ -382,7 +382,8 @@ python cases/ret2shellcode/solve.py --check
 
 ## 10. 提交记录
 
-- 阶段 2 主体提交：推送后以 `git log --oneline -- cases/ret2shellcode` 查看。
+- 阶段 2 主体提交：`7145d63`（新增分析文档、复现脚本、校验和与来源记录）。
+- 后续文档修正提交：见 `git log --oneline -- cases/ret2shellcode`。
 - 远端分支：`origin/main`；推送后用
   `git ls-remote origin refs/heads/main` 核对与本地 `HEAD` 一致。
 
