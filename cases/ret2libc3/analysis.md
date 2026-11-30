@@ -147,19 +147,23 @@ return address at 0xffffd2fc
 | `_start` | `0x080484d0` | `puts` 返回后重新运行程序，进入第二阶段 |
 
 二进制中没有 `"/bin/sh"`（`ELF.search(b"/bin/sh")` 为空），也没有
-`system` 的调用路径。可利用的只有 `puts`/`gets` 的 PLT 和
-`__libc_start_main` 的 GOT 项。
+`system` 的调用路径。本题链利用的是 `puts@plt`、`gets@plt` 和
+`__libc_start_main` 的 GOT 项；二进制还包含 `printf`、`time`、
+`srand`、`rand`、`__isoc99_scanf` 等其它 PLT 项，但不需要。
 
 ### 5.1 PLT/GOT 与延迟绑定
 
-- PLT 位于代码段，是可执行、不可写的跳转桩；GOT 位于数据段，可写。
+- PLT 位于代码段，是可执行、不可写的跳转桩；GOT 位于数据段。
+  本题是 Partial RELRO：`.got` 在重定位后只读，`.got.plt` 仍可写；
+  本题读取的 `0x0804a024` 位于 `.got.plt`。
 - 外部函数第一次被调用前，GOT 项指向 PLT/动态链接器的解析代码；解析后，
   GOT 项写入函数在 libc 中的真实运行时地址。
 - `__libc_start_main` 在程序启动时已被调用，因此它的 GOT 项已经保存了
   运行时地址。`puts(GOT['__libc_start_main'])` 会把这个地址当作字符串
   输出，直到遇到 NUL 字节；前 4 字节就是 32 位地址。
-- `puts@plt` 自身第一次被调用时可能触发解析，但这不影响我们读取
-  `__libc_start_main` 的 GOT 值。
+- `puts@plt` 在 `main` 开头已经被调用（`0x08048672`，源码中的第一个
+  `printf` 被优化为 `puts`），泄漏时已经解析；即使采用延迟绑定，读取
+  `__libc_start_main` 的 GOT 也不受影响。
 
 libc 基址：
 
@@ -212,6 +216,16 @@ GOT[__libc_start_main] = 0xf7da3560
 正好等于实际 libc 的 `__libc_start_main` 偏移，证明泄漏来源和基址计算
 成立。对应脚本：`debug/check_leak.gdb`。
 
+在 `_start` 重新进入 `main` 后，`debug/check_second.gdb` 在第二次
+`gets` 处断下：
+
+```text
+second main gets: s=0xffffd1dc ebp=0xffffd248 ebp-s=0x6c (108)
+return address at 0xffffd24c
+```
+
+第二次 `main` 的栈布局仍是 `0x6c/0x70`，与第二阶段 payload 一致。
+
 ## 8. 实际结果
 
 一次运行日志：
@@ -219,6 +233,7 @@ GOT[__libc_start_main] = 0xf7da3560
 ```text
 [*] puts@plt=0x8048460, GOT[__libc_start_main]=0x804a024, _start=0x80484d0
 [*] 实际 libc：/usr/lib/i386-linux-gnu/libc.so.6
+[*] 进程映射中的 libc base：0xf7cd3000
 [*] 偏移：__libc_start_main=0x21560, system=0x48180, /bin/sh=0x1bd0d5
 [*] 泄漏 __libc_start_main = 0xf7cf4560
 [*] libc base = 0xf7cd3000
@@ -236,11 +251,13 @@ GOT[__libc_start_main] = 0xf7da3560
    2.35（`0x21560`）。最初如果按课件直接使用 `./libc.so` 的偏移，
    `libc_base` 会错位。处理：
    - `solve.py` 默认通过 `process.libs()` 读取实际加载的 libc；
-   - 增加基址页对齐检查：`libc_base & 0xfff == 0`，否则报错并提示
-     `--libc` 与实际 libc 不一致。
-   - 实测 `--libc cases/ret2libc3/target/libc.so` 时，算出的 base 为
-     `0xf7c94020`（未页对齐），脚本以非零状态退出；这验证了守卫有效，
-     也说明了两个 libc 不能混用。
+   - 用 `process.libs()` 读取进程实际的 libc base，把
+     `leaked - offset` 与它精确比较；不一致直接报错。若读不到实际
+     base，再以页对齐检查作为兜底。
+   - 实测 `--libc cases/ret2libc3/target/libc.so` 时，计算的 base
+     （例如 `0xf7d74020`）与进程实际 base（例如 `0xf7d6b000`）
+     不一致，脚本以非零状态退出；这验证了守卫有效，也说明了两个
+     libc 不能混用。
 2. **`_start` 重新运行 main**：第一阶段返回 `_start` 后，程序重新执行
    libc 启动流程并再次进入 `main`；在本环境（glibc 2.35）实测可用，
    第二次 `gets` 能正常读取第二阶段 payload。无需改为直接返回 `main`。
@@ -253,8 +270,10 @@ GOT[__libc_start_main] = 0xf7da3560
   2.23 libc 不是本机实际加载的 libc，不能直接套用。
 - 地址依赖 No PIE 与本题 PLT/GOT 布局；重新编译后 `puts@plt`、GOT 项和
   `_start` 可能改变。
-- 泄漏假设 `puts` 输出地址的前 4 字节有效，且 GOT 项在泄漏时已解析；
-  若目标改用 `write`、开启 Full RELRO 或 GOT 项未解析，需要调整方法。
+- 泄漏假设 `puts` 输出地址的前 4 字节有效，且 GOT 项在泄漏时已解析。
+  Full RELRO 会让 GOT 在启动时解析并只读，但本题只读 GOT，泄漏仍可
+  进行；真正需要调整的是 GOT 项在泄漏时尚未解析（例如换用启动后才
+  调用的函数），或目标不再提供可读的 GOT。
 - ASLR 开启时每次基址不同；脚本先泄漏再计算，不依赖固定 libc 地址。
 - 若没有可用的实际 libc 文件，可用泄漏出的低 12 位配合 libc 数据库
   识别版本，但本实验直接使用了本机 libc 文件。
@@ -265,6 +284,12 @@ GOT[__libc_start_main] = 0xf7da3560
 ```bash
 git clone https://github.com/zhangxiaopenpen/rop-2a-2026.git
 cd rop-2a-2026
+
+# 32 位运行库（如尚未安装）
+sudo dpkg --add-architecture i386
+sudo apt update
+sudo apt install libc6:i386
+
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt

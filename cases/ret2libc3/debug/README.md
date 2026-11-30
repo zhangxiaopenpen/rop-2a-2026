@@ -37,3 +37,13 @@ GOT[__libc_start_main] = 0x........
 `info proc mappings` 中第一条 `libc.so.6` 映射的起始地址就是 libc 基址；
 `GOT - base` 应等于实际 libc 中 `__libc_start_main` 的偏移
 （本环境为 `0x21560`）。
+
+## 4. 查看第二次 main 的偏移
+
+```bash
+gdb -q ./target/ret2libc3 -batch -x debug/check_second.gdb
+```
+
+跳过第一次 `gets`，在 `_start` 重新进入 `main` 后的第二次 `gets` 处断下；
+应再次得到 `ebp - s = 0x6c`，返回地址偏移仍为 `0x70`，与第二阶段的
+payload 一致。
