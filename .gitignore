@@ -25,3 +25,4 @@ cases/ret2syscall/target/
 cases/ret2libc1/target/
 cases/ret2libc2/target/
 cases/ret2libc3/target/
+cases/ret2csu/target/

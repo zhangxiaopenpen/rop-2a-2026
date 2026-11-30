@@ -1,0 +1,28 @@
+# ret2csu 题目附件来源与校验
+#
+# 题目：CTF Wiki 中级 ROP 示例 hitcon-level5（ret2csu）
+# 来源仓库：https://github.com/ctf-wiki/ctf-challenges
+# 来源提交：18d67d158d0729fca20597723c763f475f7968cd（master，2025-05-01）
+# 源文件路径：pwn/linux/user-mode/stackoverflow/ret2__libc_csu_init/hitcon-level5/
+# 下载日期（UTC）：2026-11-30
+#
+# level5：
+#   GitHub blob SHA-1：fca0044da88659f890b710c5b9aca280414e010f
+#   文件大小：8696 字节
+#
+# libc.so / libc.so.6（题目附带，两个文件相同）：
+#   GitHub blob SHA-1：0101d5c89d19ff59d4b3ad1c3571884cb6671273
+#   文件大小：1868984 字节
+#   版本：Ubuntu GLIBC 2.23-0ubuntu9
+#   注意：本机实际加载的是 /usr/lib/x86_64-linux-gnu/libc.so.6
+#         （Ubuntu GLIBC 2.35-0ubuntu3.18），两者偏移不同；
+#         solve.py 默认读取实际加载的 libc，--libc 只应用于完全匹配的 libc。
+#
+# 上游仓库未声明允许再分发的许可证，因此两个二进制/库都不随本仓库提交；
+# 本地路径为 cases/ret2csu/target/（已被 .gitignore 忽略）。
+# 获取方式见 analysis.md“题目获取与校验”。
+#
+# 校验命令：sha256sum level5 libc.so libc.so.6
+16c4c3a872b2cf50dfead622fee7f2087fe5472882a8179dc67eda7b7c2e7ab6  level5
+4cd1a422a9aafcdcb1931ac8c47336384554727f57a02c59806053a4693f1c71  libc.so
+4cd1a422a9aafcdcb1931ac8c47336384554727f57a02c59806053a4693f1c71  libc.so.6
