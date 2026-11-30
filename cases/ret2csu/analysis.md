@@ -65,7 +65,8 @@ BuildID[sha1]=45a4cee8f6bcc184507b3bea0f0c2e2d603650bd, not stripped
 运行 `./level5` 时实际加载的是系统 glibc 2.35，不是同目录下的 2.23。
 `solve.py` 通过 `process.libs()` 读取实际 libc 路径和 base，并把
 `leaked_write - offset_write` 与进程实际 base 精确比较；不一致直接报错。
-`--libc` 可用于指定一个与运行进程完全匹配的 libc 文件。
+`--libc` 指定文件时还会比对它与实际加载文件的 SHA-256，两者都一致才
+继续。
 
 ## 3. 保护机制
 
@@ -77,8 +78,10 @@ Stack:      No canary found
 NX:         NX enabled
 PIE:        No PIE (0x400000)
 Stripped:   No
-Debuginfo:  No
 ```
+
+（pwntools 4.15.1 只在存在调试信息时输出 `Debuginfo: Yes`；本题没有
+这一行。`file` 显示 not stripped，但无 DWARF 调试信息。）
 
 | 保护 | 实际状态 | 对本题的影响 |
 | --- | --- | --- |
@@ -183,6 +186,10 @@ return address at 0x7fffffffe158
 
 ## 6. 三阶段链与方案比较
 
+`main` 已调用过 `write`，`vulnerable_function` 已调用过 `read`，因此这两个
+GOT 项在 ROP 时都已解析；`[write_got]`/`[read_got]` 直接就是 libc 中的
+运行时地址。
+
 ### 6.1 阶段 1：泄漏 write
 
 ```text
@@ -256,8 +263,8 @@ p64(execve_addr 或 system_addr) + "/bin/sh\x00"
 
 `system` 方案最初在阶段 3 触发 SIGSEGV。原因：`csu_front` 中
 `call [r12]` 时，函数入口的 RSP 与 x86-64 ABI 要求的 16 字节对齐相差 8；
-`write`/`read`/`execve` 没有因此崩溃，而 `system` 使用 `movaps` 等
-对齐敏感指令，直接崩溃。在 `csu_end` 与 `csu_front` 之间插入一个纯
+`write`/`read`/`execve` 没有因此崩溃，而 `system` 内部的 `do_system`
+使用 `movaps` 等对齐敏感指令，直接崩溃。在 `csu_end` 与 `csu_front` 之间插入一个纯
 `ret`（`0x400624`）后，RSP 再前进 8 字节，函数入口恢复正确对齐，
 `system` 方案 5/5 通过。
 
@@ -306,7 +313,8 @@ libc 的 `write` 偏移一致。对应脚本：`debug/check_stack.gdb`、
 [+] 验证通过：execve('/bin/sh') 执行了 echo STAGE6_RET2CSU_OK_42
 ```
 
-ASLR 使每次 libc base 不同；脚本先泄漏再计算。
+ASLR 使每次 libc base 不同；脚本先泄漏再计算。远端干净克隆后，
+execve 与 system 两种方案各 3/3 通过。
 
 ## 9. 失败与修正记录
 
@@ -319,8 +327,9 @@ ASLR 使每次 libc base 不同；脚本先泄漏再计算。
    `csu_front` 之间插入纯 `ret`（`0x400624`）后恢复对齐，system 方案
    5/5 通过。execve 不需要这个修正。
 3. **附带 libc 与实际 libc 不一致**：附带 2.23（`write=0xf7280`），
-   实际 2.35（`write=0x114940`）。脚本默认读取实际 libc，并精确比较
-   base；显式 `--libc target/libc.so` 会因 base 不一致而报错退出。
+   实际 2.35（`write=0x114940`）。脚本默认读取实际 libc；指定 `--libc`
+   时先比对文件 SHA-256，再比较 base；`--libc target/libc.so` 会因
+   SHA-256（以及 base）不一致而报错退出。
 4. **GDB 条件断点**：`0x400609` 在程序启动时会被 `__libc_csu_init`
    的初始化循环命中；直接用普通断点会停在错误的调用上。改为
    `break *0x400609 if $r12 == 0x601018`，只停在阶段 1 的 write 调用。
@@ -329,8 +338,9 @@ ASLR 使每次 libc base 不同；脚本先泄漏再计算。
 
 - csu gadget 依赖该二进制保留 `__libc_csu_init` 的 `pop`/`call` 结构；
   重新编译或换工具链可能不存在，必须以实际反汇编为准。
-- 地址依赖 No PIE 与 Partial RELRO；开启 PIE 后固定地址失效，开启
-  Full RELRO 不影响读取 GOT，但可能影响其它利用方式。
+- 固定地址依赖 No PIE；开启 PIE 后失效。Partial/Full RELRO 下 GOT
+  都可读，本链只读取 `write@got`，不依赖 RELRO 级别；Full RELRO 可能
+  影响其它需要写 GOT 的利用方式。
 - 需要与实际运行进程匹配的 libc 文件；附带 2.23 不能直接用于本机 2.35。
 - `r15d` 写入 `edi` 会零扩展，因此 `bss+8` 等参数地址必须落在 32 位
   可表示范围内（本题 `0x601048` 满足）。
