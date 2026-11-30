@@ -1,0 +1,27 @@
+# ret2libc3 题目附件来源与校验
+#
+# 题目：CTF Wiki 基础 ROP 示例 ret2libc3（课件第 59-72 页使用同一程序）
+# 来源仓库：https://github.com/ctf-wiki/ctf-challenges
+# 来源提交：18d67d158d0729fca20597723c763f475f7968cd（master，2025-05-01）
+# 源文件路径：pwn/linux/user-mode/stackoverflow/ret2libc/ret2libc3/
+# 下载日期（UTC）：2026-11-30
+#
+# ret2libc3：
+#   GitHub blob SHA-1：241c7eaf8db7639c58235fb248ab4960abb29e1e
+#   文件大小：9937 字节
+#
+# libc.so（题目附带）：
+#   GitHub blob SHA-1：c1d0cb429746f34465d174dfb7a8fd02832a9775
+#   文件大小：1786484 字节
+#   版本：Ubuntu GLIBC 2.23-0ubuntu7
+#   注意：本机实际加载的是 /usr/lib/i386-linux-gnu/libc.so.6
+#         （Ubuntu GLIBC 2.35-0ubuntu3.18），两者偏移不同；
+#         solve.py 默认读取实际加载的 libc，--libc 只应用于完全匹配的 libc。
+#
+# 上游仓库未声明允许再分发的许可证，因此两个文件都不随本仓库提交；
+# 本地路径为 cases/ret2libc3/target/（已被 .gitignore 忽略）。
+# 获取方式见 analysis.md“题目获取与校验”。
+#
+# 校验命令：sha256sum ret2libc3 libc.so
+f3683777aae2eb2851f94abd00ebfb9def8eadaeac93fbafb06cbeb274003814  ret2libc3
+e57fa6bf382a5c8d20895a434317f3f6767e7f5b6485bc47970bd9a1cc5d471d  libc.so

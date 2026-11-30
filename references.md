@@ -44,6 +44,16 @@
 - 来源提交：`18d67d158d0729fca20597723c763f475f7968cd`。
 - 二进制的 SHA-256 与获取方式见各自目录的 `checksums.txt` 和 `analysis.md`；上游未声明再分发许可，二进制不随本仓库提交。
 
+## 阶段 5 题目来源
+
+- 题目：CTF Wiki 基础 ROP 示例 `ret2libc3`，与课件第 59-72 页一致。
+- 仓库：<https://github.com/ctf-wiki/ctf-challenges/tree/master/pwn/linux/user-mode/stackoverflow/ret2libc/ret2libc3>
+- 来源提交：`18d67d158d0729fca20597723c763f475f7968cd`。
+- 附带的 `libc.so` 是 Ubuntu GLIBC 2.23-0ubuntu7；本机实际加载的是
+  `/usr/lib/i386-linux-gnu/libc.so.6`（Ubuntu GLIBC 2.35-0ubuntu3.18）。
+  两者哈希、偏移与实际 libc 的确定方式见 `cases/ret2libc3/checksums.txt`
+  和 `cases/ret2libc3/analysis.md`；二进制与 libc 均不随本仓库提交。
+
 ## 使用约定
 
 - 参考资料用于理解原理和分析方法，实际地址、偏移、架构和 libc 版本以本地题目为准。
