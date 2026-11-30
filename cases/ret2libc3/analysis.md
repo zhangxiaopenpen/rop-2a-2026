@@ -297,7 +297,8 @@ python cases/ret2libc3/solve.py --check
 
 ## 13. 提交记录
 
-- 阶段 5 主体提交：推送后以 `git log --oneline -- cases/ret2libc3` 查看。
+- 阶段 5 主体提交：`739dcbc`（新增分析文档、复现脚本、校验和、GDB 脚本与来源记录）。
+- 后续文档修正提交：见 `git log --oneline -- cases/ret2libc3`。
 - 远端分支：`origin/main`。
 
 ## 参考资料
