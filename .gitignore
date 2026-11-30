@@ -16,7 +16,14 @@ screenshots/
 *.mp4
 *.docx
 *.pdf
+*.pptx
 *.swp
+*.zip
+
+# 个人报告、演示与提交材料：仅本地保存，不进入源码仓库
+submission/
+提交材料/
+实验2A_*
 
 # 第三方题目附件：上游未声明再分发许可，仅本地留存
 cases/ret2text/target/
